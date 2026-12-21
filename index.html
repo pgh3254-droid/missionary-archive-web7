@@ -3,6 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="내한선교사 아카이브 통합 완결판 — 인물 사전(1–1520쪽), 1차 사료 DB(1,119건), 선교사별 저서·서신·보고서 통합(1,322건), 관계망·가계도·지도 시각화" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="내한선교사 아카이브 통합 완결판" />
+  <meta property="og:description" content="내한선교사 인물 사전, KMF·기독신보·MECS 연회록 1차 사료 DB, 저서·단행본 및 서신·편지 아카이브" />
   <title>내한선교사 아카이브 통합 완결판 (1–1520쪽 · 1차사료 · 선교사별 저서·서신·보고서 통합)</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -1370,8 +1374,8 @@
           </div>
           <p id="modalEnName" class="text-sm font-medium text-amber-800 mt-0.5"></p>
         </div>
-        <button id="btnCloseModal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition">
-          <i data-lucide="x" class="w-5 h-5"></i>
+        <button id="btnCloseModal" type="button" onclick="document.getElementById('detailModal').classList.add('hidden')" aria-label="닫기" title="닫기 (Esc)" class="shrink-0 w-8 h-8 flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-200/80 transition cursor-pointer">
+          <svg class="w-5 h-5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
         </button>
       </div>
       <div class="p-5 space-y-3.5 text-sm">
@@ -1410,8 +1414,8 @@
           </div>
           <h3 id="wModalTitle" class="text-base sm:text-lg font-bold text-slate-900 leading-snug"></h3>
         </div>
-        <button id="btnCloseWorkModal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition">
-          <i data-lucide="x" class="w-5 h-5"></i>
+        <button id="btnCloseWorkModal" type="button" onclick="closeWorkDetailModal()" aria-label="닫기" title="닫기 (Esc)" class="shrink-0 w-8 h-8 flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-200/80 transition cursor-pointer">
+          <svg class="w-5 h-5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
         </button>
       </div>
       <div class="p-5 space-y-4 text-sm">
@@ -1429,10 +1433,11 @@
           <div id="wModalLinked" class="flex flex-wrap gap-1.5"></div>
         </div>
         <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-          <button id="btnCopyWorkCitation" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium transition">
+          <button id="btnCopyWorkCitation" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium transition cursor-pointer">
             <i data-lucide="copy" class="w-3.5 h-3.5"></i>
             <span>인용 출처 복사</span>
           </button>
+          <button type="button" onclick="closeWorkDetailModal()" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold transition cursor-pointer">닫기</button>
         </div>
       </div>
     </div>
@@ -4960,21 +4965,7 @@
         renderWorksView();
       });
 
-      // Modal close & copy
-      document.getElementById("btnCloseWorkModal").addEventListener("click", closeWorkDetailModal);
-      document.getElementById("workDetailModal").addEventListener("click", e => {
-        if (e.target.id === "workDetailModal") closeWorkDetailModal();
-      });
-      document.getElementById("btnCopyWorkCitation").addEventListener("click", () => {
-        if (!activeWorkForCopy) return;
-        const w = activeWorkForCopy;
-        const txt = `${w.author} (${w.year || w.date || "연도미상"}), "${w.title}", ${w.source}${w.sourcePage ? " (" + w.sourcePage + ")" : ""}`;
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(txt).then(() => showToast("인용 출처가 복사되었습니다.")).catch(() => fallbackCopy(txt));
-        } else {
-          fallbackCopy(txt);
-        }
-      });
+      bindWorkModalListeners();
     }
 
     function fallbackCopy(txt) {
@@ -5071,6 +5062,7 @@
     }
 
     function openWorkDetailModal(workId) {
+      bindWorkModalListeners();
       const w = getWorksAll().find(x => x.id === workId);
       if (!w) return;
       activeWorkForCopy = w;
@@ -5144,8 +5136,59 @@
       if (window.lucide) lucide.createIcons();
     }
 
+    let workModalListenersBound = false;
+    function bindWorkModalListeners() {
+      if (workModalListenersBound) return;
+      workModalListenersBound = true;
+      const closeBtn = document.getElementById("btnCloseWorkModal");
+      if (closeBtn) closeBtn.addEventListener("click", closeWorkDetailModal);
+      const modalEl = document.getElementById("workDetailModal");
+      if (modalEl) {
+        modalEl.addEventListener("click", e => {
+          if (e.target.id === "workDetailModal") closeWorkDetailModal();
+        });
+      }
+      const copyBtn = document.getElementById("btnCopyWorkCitation");
+      if (copyBtn) {
+        copyBtn.addEventListener("click", () => {
+          if (!activeWorkForCopy) return;
+          const w = activeWorkForCopy;
+          const txt = `${w.author} (${w.year || w.date || "연도미상"}), "${w.title}", ${w.source}${w.sourcePage ? " (" + w.sourcePage + ")" : ""}`;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(txt).then(() => showToast("인용 출처가 복사되었습니다.")).catch(() => fallbackCopy(txt));
+          } else {
+            fallbackCopy(txt);
+          }
+        });
+      }
+      const paModalEl = document.getElementById("paDetailModal");
+      if (paModalEl) {
+        paModalEl.addEventListener("click", e => {
+          if (e.target.id === "paDetailModal") paModalEl.classList.add("hidden");
+        });
+      }
+    }
+
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") {
+        const w = document.getElementById("workDetailModal");
+        const d = document.getElementById("detailModal");
+        const p = document.getElementById("paDetailModal");
+        if (w && !w.classList.contains("hidden")) closeWorkDetailModal();
+        if (d && !d.classList.contains("hidden")) d.classList.add("hidden");
+        if (p && !p.classList.contains("hidden")) p.classList.add("hidden");
+      }
+    });
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", bindWorkModalListeners);
+    } else {
+      bindWorkModalListeners();
+    }
+
     function closeWorkDetailModal() {
-      document.getElementById("workDetailModal").classList.add("hidden");
+      const m = document.getElementById("workDetailModal");
+      if (m) m.classList.add("hidden");
     }
 
     function renderWorksView() {
